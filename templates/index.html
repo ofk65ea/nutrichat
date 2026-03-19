@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriChat</title>
+  <style>
+    /* ── Reset & Custom Properties ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green-900: #1B4332;
+      --green-700: #2D6A4F;
+      --green-600: #40916C;
+      --green-400: #74C69D;
+      --green-200: #D8F3DC;
+      --green-100: #EDF7EF;
+      --green-50:  #F2FAF5;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 20px rgba(0,0,0,0.09), 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                   "Helvetica Neue", sans-serif;
+      background: linear-gradient(150deg, #dff0e6 0%, #c8e4d4 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* ── Chat container ── */
+    .chat-container {
+      width: 100%;
+      max-width: 780px;
+      height: calc(100vh - 32px);
+      max-height: 900px;
+      background: #fff;
+      border-radius: 22px;
+      box-shadow: var(--shadow-md), 0 0 0 1px rgba(45,106,79,0.07);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .chat-header {
+      background: linear-gradient(135deg, var(--green-700) 0%, var(--green-600) 100%);
+      color: #fff;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      flex-shrink: 0;
+    }
+
+    .header-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: rgba(255,255,255,0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .header-info { flex: 1; min-width: 0; }
+
+    .header-info h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      line-height: 1.2;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 3px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #74C69D;
+      flex-shrink: 0;
+    }
+
+    .header-status span {
+      font-size: 12px;
+      opacity: 0.82;
+    }
+
+    /* Preferences toggle */
+    #prefs-toggle {
+      margin-left: auto;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #prefs-toggle:hover  { background: rgba(255,255,255,0.24); }
+    #prefs-toggle:active { background: rgba(255,255,255,0.18); }
+
+    .prefs-badge {
+      background: #FF8F00;
+      color: #fff;
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+    }
+    .prefs-badge.visible { display: inline; }
+
+    /* ── Preferences panel ── */
+    #prefs-panel {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      background: var(--green-50);
+      flex-shrink: 0;
+    }
+
+    #prefs-panel.open { max-height: 230px; }
+
+    .prefs-inner {
+      padding: 14px 20px 16px;
+      border-bottom: 1px solid #cde5d5;
+    }
+
+    .prefs-section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--green-700);
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      margin-bottom: 10px;
+    }
+
+    .diet-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 13px;
+    }
+
+    .diet-option input[type="checkbox"] { display: none; }
+
+    .diet-option label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1.5px solid #b4d8c0;
+      font-size: 13px;
+      color: var(--green-700);
+      cursor: pointer;
+      background: #fff;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+      user-select: none;
+      font-family: inherit;
+    }
+
+    .diet-option label:hover {
+      border-color: var(--green-700);
+      background: var(--green-100);
+    }
+
+    .diet-option input:checked + label {
+      background: var(--green-700);
+      border-color: var(--green-700);
+      color: #fff;
+    }
+
+    .diet-option input:checked + label:hover {
+      background: var(--green-900);
+      border-color: var(--green-900);
+    }
+
+    .calorie-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .calorie-row label {
+      font-size: 13px;
+      color: var(--green-700);
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    #calorie-input {
+      width: 90px;
+      border: 1.5px solid #b4d8c0;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      color: #111;
+      background: #fff;
+      transition: border-color 0.14s, box-shadow 0.14s;
+    }
+
+    #calorie-input:focus {
+      border-color: var(--green-700);
+      box-shadow: 0 0 0 3px rgba(45,106,79,0.12);
+    }
+
+    .calorie-unit { font-size: 13px; color: #6b7c6e; }
+
+    /* ── Messages area ── */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+      background: #f7faf8;
+    }
+
+    #messages::-webkit-scrollbar { width: 5px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb {
+      background: #c0d8c8;
+      border-radius: 10px;
+    }
+    #messages::-webkit-scrollbar-thumb:hover { background: #a2c4b0; }
+
+    /* ── Message rows ── */
+    .message {
+      display: flex;
+      gap: 9px;
+      max-width: 82%;
+      animation: msgIn 0.18s ease-out;
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .message.assistant { align-self: flex-start; }
+
+    /* Avatars */
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .message.user .avatar      { background: var(--green-200); }
+    .message.assistant .avatar { background: var(--green-700); font-size: 16px; }
+
+    /* Bubbles */
+    .bubble {
+      padding: 11px 15px;
+      border-radius: 18px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* User — light green on the right */
+    .message.user .bubble {
+      background: var(--green-200);
+      color: var(--green-900);
+      border-bottom-right-radius: 5px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* AI — white on the left */
+    .message.assistant .bubble {
+      background: #fff;
+      color: #1a1a1a;
+      border-bottom-left-radius: 5px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid #e4ede6;
+    }
+
+    /* ── Typing / loading indicator ── */
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 2px;
+    }
+
+    .typing-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9ec5ae;
+      display: block;
+      animation: dotBounce 1.3s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.17s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.34s; }
+
+    @keyframes dotBounce {
+      0%, 60%, 100% { transform: translateY(0);   opacity: 0.55; }
+      30%           { transform: translateY(-6px); opacity: 1;    }
+    }
+
+    /* Blinking cursor during streaming */
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--green-700);
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 0.7s step-end infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ── Welcome screen ── */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 28px 20px 16px;
+      animation: msgIn 0.22s ease-out;
+    }
+
+    .welcome-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--green-700), var(--green-600));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(45,106,79,0.28);
+    }
+
+    .welcome h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--green-900);
+      margin-bottom: 8px;
+    }
+
+    .welcome > p {
+      font-size: 14px;
+      color: #6b7c6e;
+      max-width: 360px;
+      line-height: 1.55;
+    }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 20px;
+      max-width: 480px;
+    }
+
+    .suggestion-chip {
+      background: #fff;
+      color: var(--green-700);
+      border: 1.5px solid #b4d8c0;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.1s;
+      line-height: 1;
+    }
+
+    .suggestion-chip:hover {
+      background: var(--green-100);
+      border-color: var(--green-700);
+      transform: translateY(-1px);
+    }
+
+    /* ── Input area ── */
+    .input-area {
+      padding: 12px 16px 14px;
+      border-top: 1px solid #e4ede6;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    #user-input {
+      flex: 1;
+      border: 1.5px solid #d4e4d8;
+      border-radius: 14px;
+      padding: 11px 16px;
+      font-size: 14.5px;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      line-height: 1.5;
+      max-height: 120px;
+      overflow-y: auto;
+      color: #111;
+      background: #f7faf8;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    #user-input:focus {
+      border-color: var(--green-700);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(45,106,79,0.10);
+    }
+
+    #user-input::placeholder { color: #99aba2; }
+
+    /* Send button — circular */
+    #send-btn {
+      width: 44px;
+      height: 44px;
+      border: none;
+      border-radius: 50%;
+      background: var(--green-700);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+      box-shadow: 0 2px 8px rgba(45,106,79,0.35);
+    }
+
+    #send-btn:hover:not(:disabled) {
+      background: var(--green-900);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(45,106,79,0.40);
+    }
+
+    #send-btn:active:not(:disabled) { transform: translateY(0); }
+
+    #send-btn:disabled {
+      background: #a8c9b4;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .send-icon {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .input-hint {
+      font-size: 11px;
+      color: #9baa9e;
+      margin-top: 7px;
+      text-align: center;
+    }
+
+    /* ── Responsive / Mobile ── */
+    @media (max-width: 640px) {
+      body {
+        padding: 0;
+        align-items: stretch;
+        justify-content: stretch;
+        background: #fff;
+      }
+
+      .chat-container {
+        max-width: 100%;
+        height: 100vh;
+        max-height: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .chat-header       { padding: 11px 14px; gap: 10px; }
+      .header-logo       { width: 38px; height: 38px; font-size: 19px; border-radius: 10px; }
+      .header-info h1    { font-size: 16px; }
+      .header-status     { margin-top: 2px; }
+      #prefs-toggle      { padding: 6px 11px; font-size: 12px; }
+      #messages          { padding: 14px 14px 10px; }
+      .message           { max-width: 90%; }
+      .bubble            { font-size: 14px; padding: 10px 13px; }
+      .input-area        { padding: 9px 12px 12px; }
+      #user-input        { font-size: 16px; /* prevent iOS zoom */ }
+      .prefs-inner       { padding: 12px 14px 14px; }
+      .welcome-logo      { width: 60px; height: 60px; font-size: 28px; }
+      .welcome h2        { font-size: 18px; }
+      .input-hint        { display: none; }
+    }
+
+    /* On very small screens, hide the Preferences label text */
+    @media (max-width: 380px) {
+      .prefs-label { display: none; }
+      #prefs-toggle { padding: 7px 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="chat-container">
+
+  <!-- ── Header ── -->
+  <div class="chat-header">
+    <div class="header-logo">🥗</div>
+    <div class="header-info">
+      <h1>NutriChat</h1>
+      <div class="header-status">
+        <div class="status-dot"></div>
+        <span>AI Nutrition Assistant</span>
+      </div>
+    </div>
+    <button id="prefs-toggle" title="Set dietary preferences">
+      ⚙️ <span class="prefs-label">Preferences</span>
+      <span class="prefs-badge" id="prefs-badge"></span>
+    </button>
+  </div>
+
+  <!-- ── Dietary preferences panel (collapsed by default) ── -->
+  <div id="prefs-panel">
+    <div class="prefs-inner">
+      <div class="prefs-section-label">Dietary Restrictions</div>
+      <div class="diet-grid">
+        <div class="diet-option">
+          <input type="checkbox" id="diet-keto" value="Keto">
+          <label for="diet-keto">🥩 Keto</label>
+        </div>
+        <div class="diet-option">
+          <input type="checkbox" id="diet-vegan" value="Vegan">
+          <label for="diet-vegan">🌱 Vegan</label>
+        </div>
+        <div class="diet-option">
+          <input type="checkbox" id="diet-vegetarian" value="Vegetarian">
+          <label for="diet-vegetarian">🥚 Vegetarian</label>
+        </div>
+        <div class="diet-option">
+          <input type="checkbox" id="diet-gluten-free" value="Gluten-Free">
+          <label for="diet-gluten-free">🌾 Gluten-Free</label>
+        </div>
+        <div class="diet-option">
+          <input type="checkbox" id="diet-dairy-free" value="Dairy-Free">
+          <label for="diet-dairy-free">🥛 Dairy-Free</label>
+        </div>
+        <div class="diet-option">
+          <input type="checkbox" id="diet-paleo" value="Paleo">
+          <label for="diet-paleo">🏕️ Paleo</label>
+        </div>
+      </div>
+      <div class="calorie-row">
+        <label for="calorie-input">🎯 Daily calorie goal:</label>
+        <input type="number" id="calorie-input" min="500" max="10000"
+               step="50" placeholder="e.g. 2000">
+        <span class="calorie-unit">kcal / day</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Messages ── -->
+  <div id="messages">
+    <div class="welcome" id="welcome">
+      <div class="welcome-logo">🥗</div>
+      <h2>Welcome to NutriChat!</h2>
+      <p>Your personal AI nutrition assistant. Ask me about meal planning,
+         calorie tracking, recipes, or your dietary goals.</p>
+      <div class="suggestions">
+        <button class="suggestion-chip" onclick="sendSuggestion(this)">Plan a 1800 kcal day</button>
+        <button class="suggestion-chip" onclick="sendSuggestion(this)">High-protein breakfast ideas</button>
+        <button class="suggestion-chip" onclick="sendSuggestion(this)">Calories in a chicken Caesar salad</button>
+        <button class="suggestion-chip" onclick="sendSuggestion(this)">Quick 30-minute healthy dinners</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Input ── -->
+  <div class="input-area">
+    <div class="input-row">
+      <textarea
+        id="user-input"
+        rows="1"
+        placeholder="Ask me about meals, calories, or your nutrition goals..."
+        autofocus
+      ></textarea>
+      <button id="send-btn" title="Send (Enter)">
+        <svg class="send-icon" viewBox="0 0 24 24">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+    <div class="input-hint">Press Enter to send &nbsp;·&nbsp; Shift+Enter for new line</div>
+  </div>
+
+</div>
+
+<script>
+  const messagesEl   = document.getElementById("messages");
+  const inputEl      = document.getElementById("user-input");
+  const sendBtn      = document.getElementById("send-btn");
+  const welcomeEl    = document.getElementById("welcome");
+  const prefsToggle  = document.getElementById("prefs-toggle");
+  const prefsPanel   = document.getElementById("prefs-panel");
+  const prefsBadge   = document.getElementById("prefs-badge");
+  const calorieInput = document.getElementById("calorie-input");
+
+  const history = [];
+
+  // ── Preferences panel ─────────────────────────────────────
+  prefsToggle.addEventListener("click", () => {
+    prefsPanel.classList.toggle("open");
+  });
+
+  function getSelectedDiets() {
+    return Array.from(
+      document.querySelectorAll('.diet-option input[type="checkbox"]:checked')
+    ).map(cb => cb.value);
+  }
+
+  function getPreferences() {
+    const diets = getSelectedDiets();
+    const raw   = calorieInput.value.trim();
+    const cals  = raw ? parseInt(raw, 10) : null;
+    return { diets, ...(cals ? { calories: cals } : {}) };
+  }
+
+  function updatePrefsBadge() {
+    const { diets, calories } = getPreferences();
+    const count = diets.length + (calories ? 1 : 0);
+    prefsBadge.textContent = count;
+    prefsBadge.classList.toggle("visible", count > 0);
+  }
+
+  document.querySelectorAll('.diet-option input[type="checkbox"]')
+    .forEach(cb => cb.addEventListener("change", updatePrefsBadge));
+  calorieInput.addEventListener("input", updatePrefsBadge);
+
+  // ── Textarea auto-resize ──────────────────────────────────
+  inputEl.addEventListener("input", () => {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px";
+  });
+
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  sendBtn.addEventListener("click", sendMessage);
+
+  function sendSuggestion(chip) {
+    inputEl.value = chip.textContent.trim();
+    sendMessage();
+  }
+
+  // ── Message rendering ─────────────────────────────────────
+  function appendMessage(role) {
+    if (welcomeEl && welcomeEl.parentNode) welcomeEl.remove();
+
+    const wrapper = document.createElement("div");
+    wrapper.className = `message ${role}`;
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = role === "user" ? "👤" : "🥗";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+
+    wrapper.appendChild(avatar);
+    wrapper.appendChild(bubble);
+    messagesEl.appendChild(wrapper);
+    scrollToBottom();
+    return bubble;
+  }
+
+  function scrollToBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  // ── Send & stream ─────────────────────────────────────────
+  async function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text || sendBtn.disabled) return;
+
+    // User bubble
+    appendMessage("user").textContent = text;
+    history.push({ role: "user", content: text });
+
+    inputEl.value = "";
+    inputEl.style.height = "auto";
+    sendBtn.disabled = true;
+
+    // AI bubble — show typing dots until first token arrives
+    const asBubble = appendMessage("assistant");
+    const loader   = document.createElement("span");
+    loader.className = "typing-dots";
+    loader.innerHTML = "<span></span><span></span><span></span>";
+    asBubble.appendChild(loader);
+
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+
+    let assistantText = "";
+    let loaderRemoved = false;
+
+    try {
+      const resp = await fetch("/chat", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ messages: history, preferences: getPreferences() }),
+      });
+
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+      const reader  = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let   buffer  = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop(); // keep incomplete trailing line
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const payload = line.slice(6).trim();
+          if (payload === "[DONE]") break;
+
+          try {
+            const obj = JSON.parse(payload);
+            const chunk = obj.error ? `⚠️ ${obj.error}` : (obj.text || "");
+            if (!chunk) continue;
+
+            if (!loaderRemoved) { loader.remove(); loaderRemoved = true; }
+            assistantText += chunk;
+            asBubble.textContent = assistantText;
+            asBubble.appendChild(cursor);
+            scrollToBottom();
+          } catch (_) { /* skip malformed chunk */ }
+        }
+      }
+    } catch (err) {
+      loader.remove();
+      assistantText = `⚠️ Could not reach the server: ${err.message}`;
+      asBubble.textContent = assistantText;
+    } finally {
+      cursor.remove();
+      if (!assistantText) {
+        if (!loaderRemoved) loader.remove();
+        asBubble.textContent = "⚠️ No response received.";
+      }
+      history.push({ role: "assistant", content: assistantText });
+      sendBtn.disabled = false;
+      inputEl.focus();
+      scrollToBottom();
+    }
+  }
+</script>
+
+</body>
+</html>
